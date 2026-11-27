@@ -1,0 +1,969 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RUÍDO — Vídeo Experimental Interativo</title>
+  <style>
+/* ==========================================================================
+   RUÍDO INTERNO — Interface de Mixagem Experimental
+   Estética minimalista escura, precisa e de alto contraste.
+   ========================================================================== */
+
+:root {
+  --bg-main: #0c0d0e;
+  --bg-video: #141517;
+  --bg-slider-track: #232528;
+  --slider-fill: #ffffff;
+  
+  --text-primary: #f2f2f2;
+  --text-muted: #888d94;
+  --text-dim: #5c6066;
+  
+  --accent-green: #00e676;
+  --accent-green-bg: rgba(0, 230, 118, 0.08);
+  --accent-green-border: rgba(0, 230, 118, 0.35);
+  
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", "Consolas", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px 20px 48px;
+  overflow-x: hidden;
+  letter-spacing: -0.01em;
+}
+
+/* Container Principal */
+.app-container {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ==========================================================================
+   1. Cabeçalho Superior
+   ========================================================================== */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.brand-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge-interactive {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-green);
+  background: var(--accent-green-bg);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-green-border);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ==========================================================================
+   2. Área de Reprodução do Vídeo
+   ========================================================================== */
+.video-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: var(--bg-video);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #1e2023;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.video-wrapper:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
+  background-color: #000000;
+}
+
+.video-wrapper:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
+  background-color: #000000;
+}
+
+.video-player {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+
+/* Overlay Central com Botão de Play */
+.video-placeholder {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.video-wrapper.is-playing .video-placeholder {
+  opacity: 0;
+}
+
+.play-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.video-wrapper:hover .play-circle {
+  transform: scale(1.08);
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.play-icon-tri {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 8px 0 8px 14px;
+  border-color: transparent transparent transparent #ffffff;
+  margin-left: 3px;
+}
+
+/* Botão de Tela Cheia sobreposto no Vídeo */
+.btn-fullscreen-overlay {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 12;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f0f0f0;
+  padding: 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.btn-fullscreen-overlay:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.btn-fullscreen-overlay svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Barra de progresso sutil na base do vídeo */
+.video-timeline-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  z-index: 10;
+  cursor: pointer;
+  transition: height 0.15s ease;
+}
+
+.video-wrapper:hover .video-timeline-bar {
+  height: 6px;
+}
+
+.video-timeline-progress {
+  height: 100%;
+  width: 0%;
+  background: #ffffff;
+}
+
+/* ==========================================================================
+   3. Seção de Composição Sonora
+   ========================================================================== */
+.mixer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.mixer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 1px;
+}
+
+.mixer-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.mixer-subtitle {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Lista de Faixas */
+.tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.track-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+}
+
+.track-row-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.track-name {
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: #f0f0f0;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.track-name:hover {
+  color: #ffffff;
+}
+
+.track-item.is-muted .track-name {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.track-value {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* Estilo Minimalista e Preciso do Range Slider */
+.slider-container {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+input[type="range"].track-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--bg-slider-track);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+
+/* Chrome, Safari, Edge, Opera */
+input[type="range"].track-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 4px rgba(0,0,0,0.4);
+  transition: transform 0.1s ease;
+}
+
+input[type="range"].track-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+/* Firefox */
+input[type="range"].track-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+input[type="range"].track-slider:hover::-moz-range-thumb {
+  transform: scale(1.2);
+}
+
+/* ==========================================================================
+   4. Controles Gerais & Rodapé
+   ========================================================================== */
+.global-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #1a1b1e;
+}
+
+.master-volume-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.master-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.master-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.master-value {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.action-buttons-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-action {
+  background: transparent;
+  border: none;
+  color: #f0f0f0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 6px 4px;
+  user-select: none;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-action:hover {
+  color: #ffffff;
+  opacity: 0.85;
+}
+
+.btn-action svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.btn-action svg.stroke-only {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Responsividade */
+@media (max-width: 600px) {
+  body {
+    padding: 16px 14px 36px;
+  }
+  .app-container {
+    gap: 18px;
+  }
+  .action-buttons-row {
+    justify-content: center;
+    gap: 16px;
+  }
+  .btn-action {
+    font-size: 0.82rem;
+    gap: 6px;
+  }
+}
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    
+    <!-- Cabeçalho -->
+    <header class="header">
+      <h1 class="brand-title">RUÍDO</h1>
+      <div class="header-right">
+        <div class="badge-interactive">VÍDEO EXPERIMENTAL INTERATIVO</div>
+      </div>
+    </header>
+
+    <!-- Área de Vídeo Principal -->
+    <section class="video-wrapper" id="video-container" title="Clique para reproduzir / pausar ou duplo clique para Tela Cheia">
+      <!-- Elemento de Vídeo Real (media/video.mp4) -->
+      <video id="video-player" class="video-player" playsinline loop preload="auto" src="media/video.mp4"></video>
+      
+      <!-- Botão de Tela Cheia no Vídeo -->
+      <button class="btn-fullscreen-overlay" id="btn-fullscreen-video" title="Modo Tela Cheia (F)">
+        <svg class="stroke-only" viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+
+      <!-- Overlay Central com Botão de Play -->
+      <div class="video-placeholder" id="video-placeholder">
+        <div class="play-circle">
+          <div class="play-icon-tri"></div>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso / Scrubbing do Vídeo -->
+      <div class="video-timeline-bar" id="timeline-bar" title="Progresso da reprodução">
+        <div class="video-timeline-progress" id="timeline-progress"></div>
+      </div>
+    </section>
+
+    <!-- Seção de Composição Sonora -->
+    <section class="mixer-section">
+      <div class="mixer-header">
+        <h2 class="mixer-title">COMPOSIÇÃO SONORA</h2>
+        <span class="mixer-subtitle">CONTROLE INDIVIDUAL</span>
+      </div>
+
+      <!-- Lista Dinâmica de Faixas de Áudio -->
+      <div class="tracks-list" id="tracks-list">
+      </div>
+    </section>
+
+    <!-- Controles Gerais / Rodapé -->
+    <footer class="global-controls">
+      <!-- Volume Geral -->
+      <div class="master-volume-box">
+        <div class="master-info-row">
+          <span class="master-label">VOLUME GERAL</span>
+          <span class="master-value" id="val-master">100%</span>
+        </div>
+        <div class="slider-container">
+          <input type="range" class="track-slider" id="slider-master" min="0" max="100" value="100" aria-label="Volume Geral">
+        </div>
+      </div>
+
+      <!-- Ações: Reproduzir | Silenciar tudo | Restaurar | Tela Cheia -->
+      <div class="action-buttons-row">
+        <!-- Reproduzir / Pausar -->
+        <button id="btn-play-toggle" class="btn-action">
+          <svg id="icon-play" viewBox="0 0 24 24">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" style="display:none;">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <span id="label-play">Reproduzir</span>
+        </button>
+
+        <!-- Silenciar tudo -->
+        <button id="btn-mute-all" class="btn-action">
+          <svg class="stroke-only" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="label-mute-all">Silenciar tudo</span>
+        </button>
+
+        <!-- Restaurar -->
+        <button id="btn-restore" class="btn-action">
+          <svg class="stroke-only" viewBox="0 0 24 24">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"></path>
+          </svg>
+          <span>Restaurar</span>
+        </button>
+
+        <!-- Tela Cheia -->
+        <button id="btn-fullscreen-footer" class="btn-action" title="Alternar Modo Tela Cheia">
+          <svg class="stroke-only" viewBox="0 0 24 24">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span id="label-fullscreen">Tela Cheia</span>
+        </button>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+/**
+ * RUÍDO — Motor de Mixagem e Sincronização Audiovisual
+ */
+(function() {
+  'use strict';
+
+  // Configuração das faixas de áudio da mesa de som
+  const TRACKS_CONFIG = [
+    { id: 'respiracao_ofegante', name: 'Respiração ofegante', defaultVol: 75, file: 'media/respiracao_ofegante.mp3' },
+    { id: 'batimentos',          name: 'Batimentos cardíacos', defaultVol: 60, file: 'media/batimentos.mp3' },
+    { id: 'sussurros',           name: 'Sussurros',          defaultVol: 35, file: 'media/sussurros.mp3' },
+    { id: 'vozes_multidao',      name: 'Vozes e multidão',   defaultVol: 50, file: 'media/vozes_multidao.mp3' },
+    { id: 'gritos',              name: 'Gritos distantes',   defaultVol: 20, file: 'media/gritos.mp3' },
+    { id: 'choro_solucos',       name: 'Choro e soluços',    defaultVol: 35, file: 'media/choro_solucos.mp3' },
+    { id: 'chiado_radio',        name: 'Chiado de rádio / Estática', defaultVol: 45, file: 'media/chiado_radio.mp3' },
+    { id: 'zumbido',             name: 'Zumbido agudo',      defaultVol: 30, file: 'media/zumbido.mp3' },
+    { id: 'frequencias_graves',  name: 'Frequências graves', defaultVol: 65, file: 'media/frequencias_graves.mp3' },
+    { id: 'ruidos_metalicos',    name: 'Ruídos metálicos',   defaultVol: 40, file: 'media/ruidos_metalicos.mp3' },
+    { id: 'porta_rangendo',      name: 'Porta rangendo',     defaultVol: 35, file: 'media/porta_rangendo.mp3' },
+    { id: 'vidro_quebrando',     name: 'Vidro quebrando',    defaultVol: 25, file: 'media/vidro_quebrando.mp3' },
+    { id: 'tictac_relogio',      name: 'Tic-tac de relógio', defaultVol: 50, file: 'media/tictac_relogio.mp3' },
+    { id: 'torneira_pingando',   name: 'Torneira pingando',  defaultVol: 40, file: 'media/torneira_pingando.mp3' },
+    { id: 'sirene_distante',     name: 'Sirene distante',    defaultVol: 25, file: 'media/sirene_distante.mp3' },
+    { id: 'fala_invertida',      name: 'Fala invertida',     defaultVol: 35, file: 'media/fala_invertida.mp3' },
+    { id: 'glitch_analogico',    name: 'Glitch analógico',   defaultVol: 35, file: 'media/glitch_analogico.mp3' },
+    { id: 'sons_computador',     name: 'Sons de computador', defaultVol: 30, file: 'media/sons_computador.mp3' },
+    { id: 'orquestra_tensao',    name: 'Orquestra e cordas sombrias', defaultVol: 55, file: 'media/orquestra_tensao.mp3' }
+  ];
+
+  // Estado do Mixer
+  const state = {
+    isPlaying: false,
+    isMutedAll: false,
+    masterVolume: 100,
+    preMuteMaster: 100,
+    tracks: {} // id -> { volume, isMuted, preMuteVol, audio }
+  };
+
+  // Elementos do DOM
+  const DOM = {
+    video: document.getElementById('video-player'),
+    container: document.getElementById('video-container'),
+    placeholder: document.getElementById('video-placeholder'),
+    timelineBar: document.getElementById('timeline-bar'),
+    timelineProgress: document.getElementById('timeline-progress'),
+    tracksList: document.getElementById('tracks-list'),
+    sliderMaster: document.getElementById('slider-master'),
+    valMaster: document.getElementById('val-master'),
+    btnPlay: document.getElementById('btn-play-toggle'),
+    iconPlay: document.getElementById('icon-play'),
+    iconPause: document.getElementById('icon-pause'),
+    labelPlay: document.getElementById('label-play'),
+    btnMuteAll: document.getElementById('btn-mute-all'),
+    labelMuteAll: document.getElementById('label-mute-all'),
+    btnRestore: document.getElementById('btn-restore'),
+    btnFsVideo: document.getElementById('btn-fullscreen-video'),
+    btnFsFooter: document.getElementById('btn-fullscreen-footer'),
+    labelFullscreen: document.getElementById('label-fullscreen')
+  };
+
+  // Helper para pintar o gradiente do slider idêntico ao screenshot
+  function updateSliderFill(slider, val) {
+    const pct = Number(val);
+    slider.style.background = `linear-gradient(to right, #ffffff 0%, #ffffff ${pct}%, #232528 ${pct}%, #232528 100%)`;
+  }
+
+  // Inicializar Faixas de Áudio
+  function initAudioTracks() {
+    TRACKS_CONFIG.forEach(cfg => {
+      const audio = new Audio(cfg.file);
+      audio.loop = true;
+      audio.preload = 'auto';
+
+      state.tracks[cfg.id] = {
+        volume: cfg.defaultVol,
+        isMuted: false,
+        preMuteVol: cfg.defaultVol,
+        audio: audio,
+        name: cfg.name,
+        defaultVol: cfg.defaultVol
+      };
+
+      // Atualizar volume inicial do elemento de áudio
+      const effectiveVol = (cfg.defaultVol / 100) * (state.masterVolume / 100);
+      audio.volume = Math.max(0, Math.min(1, effectiveVol));
+    });
+  }
+
+  // Renderizar a Interface das Faixas
+  function renderTracksUI() {
+    DOM.tracksList.innerHTML = '';
+
+    TRACKS_CONFIG.forEach(cfg => {
+      const tState = state.tracks[cfg.id];
+
+      const itemEl = document.createElement('div');
+      itemEl.className = 'track-item';
+      itemEl.id = `track-item-${cfg.id}`;
+
+      // Linha superior: Nome em português e Porcentagem
+      const rowInfo = document.createElement('div');
+      rowInfo.className = 'track-row-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'track-name';
+      nameEl.textContent = cfg.name;
+      nameEl.title = 'Clique para silenciar esta faixa';
+      nameEl.onclick = () => toggleMuteTrack(cfg.id);
+
+      const valEl = document.createElement('span');
+      valEl.className = 'track-value';
+      valEl.id = `val-${cfg.id}`;
+      valEl.textContent = `${tState.volume}%`;
+      valEl.onclick = () => toggleMuteTrack(cfg.id);
+
+      rowInfo.appendChild(nameEl);
+      rowInfo.appendChild(valEl);
+
+      // Linha inferior: Slider de volume
+      const sliderCont = document.createElement('div');
+      sliderCont.className = 'slider-container';
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'track-slider';
+      slider.id = `slider-${cfg.id}`;
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = tState.volume;
+      slider.setAttribute('aria-label', cfg.name);
+
+      updateSliderFill(slider, tState.volume);
+
+      slider.oninput = (e) => {
+        setTrackVolume(cfg.id, parseInt(e.target.value, 10));
+      };
+
+      sliderCont.appendChild(slider);
+
+      itemEl.appendChild(rowInfo);
+      itemEl.appendChild(sliderCont);
+      DOM.tracksList.appendChild(itemEl);
+    });
+
+    updateSliderFill(DOM.sliderMaster, state.masterVolume);
+  }
+
+  // Ajustar Volume de uma Faixa Específica
+  function setTrackVolume(trackId, vol) {
+    const t = state.tracks[trackId];
+    if (!t) return;
+
+    t.volume = vol;
+    if (vol > 0 && t.isMuted) {
+      t.isMuted = false;
+      const itemEl = document.getElementById(`track-item-${trackId}`);
+      if (itemEl) itemEl.classList.remove('is-muted');
+    }
+
+    const slider = document.getElementById(`slider-${trackId}`);
+    if (slider) {
+      slider.value = vol;
+      updateSliderFill(slider, vol);
+    }
+
+    const valEl = document.getElementById(`val-${trackId}`);
+    if (valEl) {
+      valEl.textContent = `${vol}%`;
+    }
+
+    applyTrackAudioVolume(trackId);
+  }
+
+  // Calcular e aplicar o volume real ao elemento HTML5 Audio
+  function applyTrackAudioVolume(trackId) {
+    const t = state.tracks[trackId];
+    if (!t || !t.audio) return;
+
+    if (state.isMutedAll || t.isMuted || t.volume === 0) {
+      t.audio.volume = 0;
+    } else {
+      const realVol = (t.volume / 100) * (state.masterVolume / 100);
+      t.audio.volume = Math.max(0, Math.min(1, realVol));
+    }
+  }
+
+  // Silenciar / Ativar Faixa Específica
+  function toggleMuteTrack(trackId) {
+    const t = state.tracks[trackId];
+    if (!t) return;
+
+    const itemEl = document.getElementById(`track-item-${trackId}`);
+
+    if (t.isMuted) {
+      t.isMuted = false;
+      setTrackVolume(trackId, t.preMuteVol > 0 ? t.preMuteVol : t.defaultVol);
+      if (itemEl) itemEl.classList.remove('is-muted');
+    } else {
+      t.preMuteVol = t.volume;
+      t.isMuted = true;
+      setTrackVolume(trackId, 0);
+      if (itemEl) itemEl.classList.add('is-muted');
+    }
+  }
+
+  // Ajustar Volume Master
+  function setMasterVolume(vol) {
+    state.masterVolume = vol;
+    DOM.valMaster.textContent = `${vol}%`;
+    DOM.sliderMaster.value = vol;
+    updateSliderFill(DOM.sliderMaster, vol);
+
+    // Reaplicar em todas as faixas
+    Object.keys(state.tracks).forEach(id => {
+      applyTrackAudioVolume(id);
+    });
+  }
+
+  // Silenciar Tudo / Desmutar
+  function toggleMuteAll() {
+    if (state.isMutedAll) {
+      state.isMutedAll = false;
+      setMasterVolume(state.preMuteMaster > 0 ? state.preMuteMaster : 100);
+      DOM.labelMuteAll.textContent = 'Silenciar tudo';
+    } else {
+      state.preMuteMaster = state.masterVolume;
+      state.isMutedAll = true;
+      setMasterVolume(0);
+      DOM.labelMuteAll.textContent = 'Desmutar tudo';
+    }
+  }
+
+  // Restaurar Todos os Volumes Originais
+  function restoreDefaults() {
+    state.isMutedAll = false;
+    DOM.labelMuteAll.textContent = 'Silenciar tudo';
+    setMasterVolume(100);
+
+    TRACKS_CONFIG.forEach(cfg => {
+      const t = state.tracks[cfg.id];
+      if (t) {
+        t.isMuted = false;
+        const itemEl = document.getElementById(`track-item-${cfg.id}`);
+        if (itemEl) itemEl.classList.remove('is-muted');
+        setTrackVolume(cfg.id, cfg.defaultVol);
+      }
+    });
+  }
+
+  // Iniciar Reprodução Conjunta (Vídeo + Faixas de Áudio)
+  function playAll() {
+    state.isPlaying = true;
+    DOM.container.classList.add('is-playing');
+    DOM.iconPlay.style.display = 'none';
+    DOM.iconPause.style.display = 'block';
+    DOM.labelPlay.textContent = 'Pausar';
+
+    // Iniciar vídeo
+    DOM.video.play().catch(err => {
+      console.warn('Vídeo play auto-policy:', err);
+    });
+
+    // Iniciar cada faixa de áudio
+    Object.keys(state.tracks).forEach(id => {
+      const t = state.tracks[id];
+      if (t && t.audio) {
+        applyTrackAudioVolume(id);
+        t.audio.play().catch(err => {
+          console.warn(`Áudio ${id} play catch:`, err);
+        });
+      }
+    });
+  }
+
+  // Pausar Reprodução Conjunta
+  function pauseAll() {
+    state.isPlaying = false;
+    DOM.container.classList.remove('is-playing');
+    DOM.iconPlay.style.display = 'block';
+    DOM.iconPause.style.display = 'none';
+    DOM.labelPlay.textContent = 'Reproduzir';
+
+    DOM.video.pause();
+
+    Object.keys(state.tracks).forEach(id => {
+      const t = state.tracks[id];
+      if (t && t.audio) {
+        t.audio.pause();
+      }
+    });
+  }
+
+  // Alternar Play / Pause
+  function togglePlay() {
+    if (state.isPlaying) {
+      pauseAll();
+    } else {
+      playAll();
+    }
+  }
+
+  // Alternar Modo Tela Cheia
+  function toggleFullscreen() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      const el = DOM.container;
+      if (el.requestFullscreen) {
+        el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (DOM.video.requestFullscreen) {
+        DOM.video.requestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    }
+  }
+
+  // Sincronizar estado de tela cheia
+  document.addEventListener('fullscreenchange', () => {
+    const isFs = !!document.fullscreenElement;
+    if (DOM.labelFullscreen) {
+      DOM.labelFullscreen.textContent = isFs ? 'Sair da Tela Cheia' : 'Tela Cheia';
+    }
+  });
+
+  // Atualizar Barra de Progresso do Vídeo
+  DOM.video.addEventListener('timeupdate', () => {
+    if (DOM.video.duration) {
+      const pct = (DOM.video.currentTime / DOM.video.duration) * 100;
+      DOM.timelineProgress.style.width = `${pct}%`;
+    }
+  });
+
+  // Clique na barra de progresso para avançar / retroceder
+  DOM.timelineBar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const rect = DOM.timelineBar.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+
+    if (DOM.video.duration) {
+      const targetTime = ratio * DOM.video.duration;
+      DOM.video.currentTime = targetTime;
+    }
+  });
+
+  // Event Listeners
+  DOM.container.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-fullscreen-video')) return;
+    togglePlay();
+  });
+  DOM.container.addEventListener('dblclick', toggleFullscreen);
+
+  DOM.btnPlay.addEventListener('click', togglePlay);
+  DOM.btnMuteAll.addEventListener('click', toggleMuteAll);
+  DOM.btnRestore.addEventListener('click', restoreDefaults);
+
+  // Botões de Tela Cheia
+  DOM.btnFsVideo.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleFullscreen();
+  });
+  DOM.btnFsFooter.addEventListener('click', toggleFullscreen);
+
+  // Tecla de atalho 'F' para tela cheia e 'Espaço' para Play/Pause
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'f' || e.key === 'F') {
+      toggleFullscreen();
+    } else if (e.code === 'Space' && e.target === document.body) {
+      e.preventDefault();
+      togglePlay();
+    }
+  });
+
+  DOM.sliderMaster.addEventListener('input', (e) => {
+    setMasterVolume(parseInt(e.target.value, 10));
+  });
+
+  // Inicialização
+  initAudioTracks();
+  renderTracksUI();
+
+})();
+  </script>
+</body>
+</html>
